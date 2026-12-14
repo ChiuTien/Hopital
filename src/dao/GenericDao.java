@@ -5,6 +5,7 @@ import java.lang.reflect.Modifier;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import utils.UtilDb; // Adapte selon l'import de ta classe UtilDb
 
 public class GenericDao {
@@ -31,19 +32,19 @@ public class GenericDao {
         Class<?> clazz = entity.getClass();
         String tableName = clazz.getSimpleName().toLowerCase();
         List<Field> validFields = getValidFields(clazz);
+        Field idField = getIdField(clazz);
 
         StringBuilder columns = new StringBuilder();
         StringBuilder placeholders = new StringBuilder();
         List<Object> values = new ArrayList<>();
 
         for (Field field : validFields) {
-            field.setAccessible(true);
-            Object value = field.get(entity);
-
-            // Ignorer l'ID s'il est null ou <= 0 (cas d'un AUTO_INCREMENT / SERIAL)
-            if (field.getName().equalsIgnoreCase("id") && (value == null || (value instanceof Number && ((Number) value).longValue() <= 0))) {
+            if (field.equals(idField)) {
                 continue;
             }
+
+            field.setAccessible(true);
+            Object value = field.get(entity);
 
             if (columns.length() > 0) {
                 columns.append(", ");
@@ -231,6 +232,14 @@ public class GenericDao {
 
     private static Field getIdField(Class<?> clazz) {
         List<Field> fields = getValidFields(clazz);
+        String tableIdName = clazz.getSimpleName().toLowerCase(Locale.ROOT) + "_id";
+
+        for (Field field : fields) {
+            if (field.getName().equalsIgnoreCase(tableIdName)) {
+                return field;
+            }
+        }
+
         for (Field field : fields) {
             if (field.getName().equalsIgnoreCase("id")) {
                 return field;

@@ -9,7 +9,7 @@
     <main>
         <section id="formulaire-genre">
             <h1>Gestion des genres</h1>
-            <form action="#" method="post">
+            <form action="<%= request.getContextPath() %>/genre/send" method="post">
                 <fieldset>
                     <legend>Ajouter ou modifier un genre</legend>
                     <p>
@@ -41,14 +41,7 @@
                             <button type="button">Supprimer</button>
                         </td>
                     </tr>
-                    <tr>
-                        <td>2</td>
-                        <td>Féminin</td>
-                        <td>
-                            <button type="button">Modifier</button>
-                            <button type="button">Supprimer</button>
-                        </td>
-                    </tr>
+                    
                 </tbody>
             </table>
         </section>
