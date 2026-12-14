@@ -1,3 +1,5 @@
+<%@ page import="java.util.List, model.Genre, model.Patient" %>
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -7,10 +9,8 @@
 </head>
 <body>
     <main>
-        <section id="list-patient">            
-        </section>
         <section id="formulaire-patient">
-            <form action="#" method="post">
+            <form action="<%= request.getContextPath() %>/patient/add" method="post">
                 <fieldset>
                     <legend>Information</legend>
                     <p>
@@ -27,7 +27,21 @@
                     </p>
                     <p>
                         <label for="genre">Genre (identifiant):</label><br>
-                        <input type="number" name="genre" id="genre" min="1" required>
+                        <select name="genre" id="genre">
+                            <% 
+                                Object genres = request.getAttribute("genres");
+                                if(genres instanceof List<?> && !((List<?>)genres).isEmpty()) {
+                                    for(Object g : (List<?>) genres) {
+                                        Genre genre = (Genre) g;
+                            %>
+                            <option value="<%= genre.getGenre_id() %>"><%= genre.getGenre_val() %></option>
+                            <% 
+                                   }
+                                } else {
+                            %>
+                            <option value="0">Aucun genre detecter</option>
+                            <%  } %>
+                        </select>
                     </p>
                     <p>
                         <label for="adresse">Adresse:</label><br>
@@ -48,6 +62,52 @@
                     <button type="submit">Enregistrer</button>
                 </fieldset>
             </form>
+        </section>
+
+        <section id="list-patient">
+            <h2>Liste des patients</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">ID</th>
+                        <th scope="col">Nom</th>
+                        <th scope="col">Prénom</th>
+                        <th scope="col">Date de naissance</th>
+                        <th scope="col">Genre</th>
+                        <th scope="col">Adresse</th>
+                        <th scope="col">Téléphone</th>
+                        <th scope="col">E-mail</th>
+                        <th scope="col">Profession</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% 
+                        Object patients = request.getAttribute("patients");
+                        if(patients instanceof List<?> && !((List<?>)patients).isEmpty()) {
+                            for(Object p : (List<?>)patients) {
+                                Patient patient = (Patient) p;
+                    %>
+                    <tr>
+                        <td><%= patient.getPatient_id() %></td>
+                        <td><%= patient.getPatient_nom() %></td>
+                        <td><%= patient.getPatient_prenom() %></td>
+                        <td><%= patient.getPatient_naissance() %></td>
+                        <td><%= patient.getPatient_genre() %></td>
+                        <td><%= patient.getPatient_adresse() %></td>
+                        <td><%= patient.getPatient_telephone() %></td>
+                        <td><%= patient.getPatient_email() %></td>
+                        <td><%= patient.getPatient_profession() %></td>
+                    </tr>
+                    <% 
+                            }
+                        } else {
+                    %>
+                    <tr>
+                        <td colspan="3">Aucun patient a afficher.</td>
+                    </tr>
+                    <%  } %>
+                </tbody>
+            </table>
         </section>
     </main>
 </body>

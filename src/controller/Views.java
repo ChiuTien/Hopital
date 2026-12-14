@@ -16,12 +16,7 @@ public class Views {
         ViewModel vm = new ViewModel("index");
         return  vm;
     }
-    @UrlMap(value = "/patient/form")
-    public ViewModel formPatient() {
-        ViewModel vm = new ViewModel("patient/form");
-        return  vm;
-    }
-    
+
     @UrlMap (value = "/loader")
     public String loader() throws Exception {
         String sql = "SELECT current_database(), version()";
