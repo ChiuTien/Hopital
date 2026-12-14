@@ -17,81 +17,155 @@ import view.ViewModel;
 public class PatientController {
 
     @UrlMap(value = "/patient/form")
-    public ViewModel formPatient() 
-    throws Exception {
-        ViewModel vm = new ViewModel("patient/form");
+    public ViewModel formPatient() throws Exception {
+        return afficherPatients(null);
+    }
 
-        List<Patient> patients = GenericDao.findAll(Patient.class);
-        List<Genre> genres = GenericDao.findAll(Genre.class);
+    @UrlMap(value = "/patient/update")
+    public ViewModel chargerPatientPourModification(HttpServletRequest request,
+            HttpServletResponse response) throws Exception {
+        Integer patientId = lirePatientId(request.getParameter("patient_id"), response);
+        if (patientId == null) {
+            return null;
+        }
 
-        vm.setAttribute("patients", patients);
-        vm.setAttribute("genres", genres);
+        Patient patient = GenericDao.findById(Patient.class, patientId);
+        if (patient == null) {
+            response.sendError(HttpServletResponse.SC_NOT_FOUND, "Patient introuvable.");
+            return null;
+        }
 
-        return  vm;
+        return afficherPatients(patient);
     }
     
     @UrlMap(value = "/patient/add", method = "POST")
-    public void addPatient(HttpServletRequest request, HttpServletResponse response) 
-    throws IOException, Exception {
-        Patient patient = getPatientSaisie(request, response);
+    public void addPatient(HttpServletRequest request, HttpServletResponse response) throws Exception {
+        Patient patient = getPatientSaisie(request, response, 0);
+        if (patient == null) {
+            return;
+        }
+
         GenericDao.save(patient);
         response.sendRedirect(request.getContextPath() + "/patient/form");
     }
 
-    @UrlMap(value = "/patient/delete", method = "POST")
-    public void supprimerPatient(HttpServletRequest request, HttpServletResponse response) 
-    throws Exception {
-        String patient_id_envoyer = request.getParameter("patient_id");
-        verifierValeur(patient_id_envoyer, response);
-        int patient_id = Integer.parseInt(patient_id_envoyer);
+    @UrlMap(value = "/patient/update", method = "POST")
+    public void mettreAJourPatient(HttpServletRequest request, HttpServletResponse response) throws Exception {
+        Integer patientId = lirePatientId(request.getParameter("patient_id"), response);
+        if (patientId == null) {
+            return;
+        }
 
-        Patient patient = GenericDao.findById(Patient.class, patient_id);
-        if(patient == null) {
+        Patient patientExistant = GenericDao.findById(Patient.class, patientId);
+        if (patientExistant == null) {
             response.sendError(HttpServletResponse.SC_NOT_FOUND, "Patient introuvable.");
             return;
         }
 
-        GenericDao.delete(Patient.class, patient_id);
+        Patient patient = getPatientSaisie(request, response, patientId);
+        if (patient == null) {
+            return;
+        }
+
+        GenericDao.update(patient);
         response.sendRedirect(request.getContextPath() + "/patient/form");
     }
 
-    private Patient getPatientSaisie(HttpServletRequest request, HttpServletResponse response) 
-    throws Exception {
-        String patient_nom = request.getParameter("nom");
-        String patient_prenom = request.getParameter("prenom");
-        String patient_naissance_saisie = request.getParameter("naissance");
-        String patient_genre_selectionner = request.getParameter("genre");
-        String patient_adresse = request.getParameter("adresse");
-        String patient_telephone = request.getParameter("telephone");
-        String patient_email = request.getParameter("email");
-        String patient_profession = request.getParameter("profession");
-        
-        verifierValeur(patient_nom, response);
-        verifierValeur(patient_prenom, response);
-        verifierValeur(patient_adresse, response);
-        verifierValeur(patient_telephone, response);
-        verifierValeur(patient_email, response);
-        verifierValeur(patient_profession, response);
+    @UrlMap(value = "/patient/delete", method = "POST")
+    public void supprimerPatient(HttpServletRequest request, HttpServletResponse response) throws Exception {
+        Integer patientId = lirePatientId(request.getParameter("patient_id"), response);
+        if (patientId == null) {
+            return;
+        }
 
-        verifierValeur(patient_genre_selectionner, response);
-        verifierValeur(patient_naissance_saisie, response);
+        Patient patient = GenericDao.findById(Patient.class, patientId);
+        if (patient == null) {
+            response.sendError(HttpServletResponse.SC_NOT_FOUND, "Patient introuvable.");
+            return;
+        }
 
-        Date patient_naissance = Date.valueOf(patient_naissance_saisie);
-        int patient_genre = Integer.parseInt(patient_genre_selectionner);
-
-        Patient patient = new Patient(0,patient_nom, patient_prenom, patient_naissance, 
-                                    patient_genre, patient_adresse, patient_telephone,
-                                    patient_email, patient_profession);
-
-        return patient;
+        GenericDao.delete(Patient.class, patientId);
+        response.sendRedirect(request.getContextPath() + "/patient/form");
     }
 
-    private void verifierValeur(String val,HttpServletResponse response) 
-    throws Exception {
-        if(val == null || val.isBlank()) {
-            response.sendError(HttpServletResponse.SC_BAD_REQUEST);
-            throw new Exception("Paremetre obligation oublier");
+    private Patient getPatientSaisie(HttpServletRequest request, HttpServletResponse response,
+            int patientId) throws IOException {
+        String nom = request.getParameter("nom");
+        String prenom = request.getParameter("prenom");
+        String naissanceSaisie = request.getParameter("naissance");
+        String genreSelectionne = request.getParameter("genre");
+        String adresse = request.getParameter("adresse");
+        String telephone = request.getParameter("telephone");
+        String email = request.getParameter("email");
+        String profession = request.getParameter("profession");
+
+        if (estVide(nom) || estVide(prenom) || estVide(naissanceSaisie)
+                || estVide(genreSelectionne) || estVide(adresse) || estVide(email)) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Les champs obligatoires doivent être renseignés.");
+            return null;
         }
+
+        Date naissance;
+        try {
+            naissance = Date.valueOf(naissanceSaisie);
+        } catch (IllegalArgumentException e) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST, "La date de naissance est invalide.");
+            return null;
+        }
+
+        int genreId;
+        try {
+            genreId = Integer.parseInt(genreSelectionne);
+            if (genreId <= 0) {
+                response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Le genre sélectionné est invalide.");
+                return null;
+            }
+        } catch (NumberFormatException e) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Le genre sélectionné est invalide.");
+            return null;
+        }
+
+        return new Patient(patientId, nom.trim(), prenom.trim(), naissance, genreId, adresse.trim(),
+                valeurOptionnelle(telephone), email.trim(), valeurOptionnelle(profession));
+    }
+
+    private ViewModel afficherPatients(Patient patientForm) throws Exception {
+        ViewModel vm = new ViewModel("patient/form");
+        List<Patient> patients = GenericDao.findAll(Patient.class);
+        List<Genre> genres = GenericDao.findAll(Genre.class);
+        vm.setAttribute("patients", patients);
+        vm.setAttribute("genres", genres);
+        if (patientForm != null) {
+            vm.setAttribute("patientForm", patientForm);
+        }
+        return vm;
+    }
+
+    private Integer lirePatientId(String valeur, HttpServletResponse response) throws IOException {
+        if (estVide(valeur)) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST, "L'identifiant du patient est obligatoire.");
+            return null;
+        }
+
+        try {
+            int patientId = Integer.parseInt(valeur);
+            if (patientId <= 0) {
+                response.sendError(HttpServletResponse.SC_BAD_REQUEST, "L'identifiant du patient est invalide.");
+                return null;
+            }
+            return patientId;
+        } catch (NumberFormatException e) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST, "L'identifiant du patient est invalide.");
+            return null;
+        }
+    }
+
+    private boolean estVide(String valeur) {
+        return valeur == null || valeur.isBlank();
+    }
+
+    private String valeurOptionnelle(String valeur) {
+        return estVide(valeur) ? null : valeur.trim();
     }
 
 }

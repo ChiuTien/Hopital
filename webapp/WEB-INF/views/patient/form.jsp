@@ -1,4 +1,30 @@
 <%@ page import="java.util.List, model.Genre, model.Patient" %>
+<%!
+    private String escapeHtml(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.replace("&", "&amp;")
+                    .replace("<", "&lt;")
+                    .replace(">", "&gt;")
+                    .replace("\"", "&quot;")
+                    .replace("'", "&#39;");
+    }
+
+    private String dateInputValue(java.util.Date value) {
+        if (value == null) {
+            return "";
+        }
+        if (value instanceof java.sql.Date) {
+            return value.toString();
+        }
+        return new java.text.SimpleDateFormat("yyyy-MM-dd").format(value);
+    }
+%>
+<%
+    Patient patientForm = (Patient) request.getAttribute("patientForm");
+    boolean modification = patientForm != null;
+%>
 
 <!DOCTYPE html>
 <html lang="fr">
@@ -10,56 +36,74 @@
 <body>
     <main>
         <section id="formulaire-patient">
-            <form action="<%= request.getContextPath() %>/patient/add" method="post">
+            <form action="<%= request.getContextPath() %><%= modification ? "/patient/update" : "/patient/add" %>" method="post">
                 <fieldset>
-                    <legend>Information</legend>
+                    <legend><%= modification ? "Modifier le patient" : "Ajouter un patient" %></legend>
+                    <% if (modification) { %>
+                    <input type="hidden" name="patient_id" value="<%= patientForm.getPatient_id() %>">
+                    <% } %>
                     <p>
                         <label for="nom">Nom:</label><br>
-                        <input type="text" name="nom" id="nom" required>
+                        <input type="text" name="nom" id="nom"
+                               value="<%= modification ? escapeHtml(patientForm.getPatient_nom()) : "" %>" required>
                     </p>
                     <p>
                         <label for="prenom">Prenom:</label><br>
-                        <input type="text" name="prenom" id="prenom" required>
+                        <input type="text" name="prenom" id="prenom"
+                               value="<%= modification ? escapeHtml(patientForm.getPatient_prenom()) : "" %>" required>
                     </p>
                     <p>
                         <label for="naissance">Date de naissance:</label><br>
-                        <input type="date" name="naissance" id="naissance" required>
+                        <input type="date" name="naissance" id="naissance"
+                               value="<%= modification ? dateInputValue(patientForm.getPatient_naissance()) : "" %>" required>
                     </p>
                     <p>
                         <label for="genre">Genre (identifiant):</label><br>
-                        <select name="genre" id="genre">
-                            <% 
+                        <select name="genre" id="genre" required>
+                            <option value="" disabled <%= modification ? "" : "selected" %>>Choisir un genre</option>
+                            <%
                                 Object genres = request.getAttribute("genres");
-                                if(genres instanceof List<?> && !((List<?>)genres).isEmpty()) {
-                                    for(Object g : (List<?>) genres) {
+                                if (genres instanceof List<?> && !((List<?>) genres).isEmpty()) {
+                                    for (Object g : (List<?>) genres) {
                                         Genre genre = (Genre) g;
                             %>
-                            <option value="<%= genre.getGenre_id() %>"><%= genre.getGenre_val() %></option>
-                            <% 
-                                   }
+                            <option value="<%= genre.getGenre_id() %>"
+                                    <%= modification && patientForm.getPatient_genre() == genre.getGenre_id() ? "selected" : "" %>>
+                                <%= escapeHtml(genre.getGenre_val()) %>
+                            </option>
+                            <%
+                                    }
                                 } else {
                             %>
-                            <option value="0">Aucun genre detecter</option>
-                            <%  } %>
+                            <option value="" disabled>Aucun genre disponible</option>
+                            <% } %>
                         </select>
                     </p>
                     <p>
                         <label for="adresse">Adresse:</label><br>
-                        <textarea name="adresse" id="adresse" required></textarea>
+                        <textarea name="adresse" id="adresse" required><%= modification ? escapeHtml(patientForm.getPatient_adresse()) : "" %></textarea>
                     </p>
                     <p>
                         <label for="telephone">Telephone:</label><br>
-                        <input type="tel" name="telephone" id="telephone">
+                        <input type="tel" name="telephone" id="telephone"
+                               value="<%= modification ? escapeHtml(patientForm.getPatient_telephone()) : "" %>">
                     </p>
                     <p>
                         <label for="email">E-mail:</label><br>
-                        <input type="email" name="email" id="email" required>
+                        <input type="email" name="email" id="email"
+                               value="<%= modification ? escapeHtml(patientForm.getPatient_email()) : "" %>" required>
                     </p>
                     <p>
                         <label for="profession">Profession:</label><br>
-                        <input type="text" name="profession" id="profession">
+                        <input type="text" name="profession" id="profession"
+                               value="<%= modification ? escapeHtml(patientForm.getPatient_profession()) : "" %>">
                     </p>
-                    <button type="submit">Enregistrer</button>
+                    <button type="submit"><%= modification ? "Mettre à jour" : "Enregistrer" %></button>
+                    <% if (modification) { %>
+                    <a href="<%= request.getContextPath() %>/patient/form">Annuler</a>
+                    <% } else { %>
+                    <button type="reset">Effacer</button>
+                    <% } %>
                 </fieldset>
             </form>
         </section>
@@ -90,14 +134,14 @@
                     %>
                     <tr>
                         <td><%= patient.getPatient_id() %></td>
-                        <td><%= patient.getPatient_nom() %></td>
-                        <td><%= patient.getPatient_prenom() %></td>
-                        <td><%= patient.getPatient_naissance() %></td>
+                        <td><%= escapeHtml(patient.getPatient_nom()) %></td>
+                        <td><%= escapeHtml(patient.getPatient_prenom()) %></td>
+                        <td><%= escapeHtml(dateInputValue(patient.getPatient_naissance())) %></td>
                         <td><%= patient.getPatient_genre() %></td>
-                        <td><%= patient.getPatient_adresse() %></td>
-                        <td><%= patient.getPatient_telephone() %></td>
-                        <td><%= patient.getPatient_email() %></td>
-                        <td><%= patient.getPatient_profession() %></td>
+                        <td><%= escapeHtml(patient.getPatient_adresse()) %></td>
+                        <td><%= escapeHtml(patient.getPatient_telephone()) %></td>
+                        <td><%= escapeHtml(patient.getPatient_email()) %></td>
+                        <td><%= escapeHtml(patient.getPatient_profession()) %></td>
                         <td>   
                             <form action="<%= request.getContextPath() %>/patient/update" method="get">
                                 <input type="hidden" name="patient_id" value="<%= patient.getPatient_id() %>">
@@ -117,7 +161,7 @@
                         } else {
                     %>
                     <tr>
-                        <td colspan="3">Aucun patient a afficher.</td>
+                        <td colspan="10">Aucun patient à afficher.</td>
                     </tr>
                     <%  } %>
                 </tbody>
