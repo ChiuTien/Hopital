@@ -38,6 +38,23 @@ public class PatientController {
         response.sendRedirect(request.getContextPath() + "/patient/form");
     }
 
+    @UrlMap(value = "/patient/delete", method = "POST")
+    public void supprimerPatient(HttpServletRequest request, HttpServletResponse response) 
+    throws Exception {
+        String patient_id_envoyer = request.getParameter("patient_id");
+        verifierValeur(patient_id_envoyer, response);
+        int patient_id = Integer.parseInt(patient_id_envoyer);
+
+        Patient patient = GenericDao.findById(Patient.class, patient_id);
+        if(patient == null) {
+            response.sendError(HttpServletResponse.SC_NOT_FOUND, "Patient introuvable.");
+            return;
+        }
+
+        GenericDao.delete(Patient.class, patient_id);
+        response.sendRedirect(request.getContextPath() + "/patient/form");
+    }
+
     private Patient getPatientSaisie(HttpServletRequest request, HttpServletResponse response) 
     throws Exception {
         String patient_nom = request.getParameter("nom");

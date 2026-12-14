@@ -71,13 +71,14 @@
                     <tr>
                         <th scope="col">ID</th>
                         <th scope="col">Nom</th>
-                        <th scope="col">Prénom</th>
+                        <th scope="col">Prenom</th>
                         <th scope="col">Date de naissance</th>
                         <th scope="col">Genre</th>
                         <th scope="col">Adresse</th>
-                        <th scope="col">Téléphone</th>
+                        <th scope="col">Telephone</th>
                         <th scope="col">E-mail</th>
                         <th scope="col">Profession</th>
+                        <th scope="col">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -97,6 +98,19 @@
                         <td><%= patient.getPatient_telephone() %></td>
                         <td><%= patient.getPatient_email() %></td>
                         <td><%= patient.getPatient_profession() %></td>
+                        <td>   
+                            <form action="<%= request.getContextPath() %>/patient/update" method="get">
+                                <input type="hidden" name="patient_id" value="<%= patient.getPatient_id() %>">
+                                <button type="submit">Modifier</button>
+                            </form>
+                            <form action="<%= request.getContextPath() %>/patient/delete" method="post">
+                                <input type="hidden" name="patient_id" value="<%= patient.getPatient_id() %>">
+                                <button type="submit"
+                                        onclick="return confirm('Voulez-vous vraiment supprimer ce patient ?');">
+                                    Supprimer
+                                </button>
+                            </form>                            
+                        </td>
                     </tr>
                     <% 
                             }
